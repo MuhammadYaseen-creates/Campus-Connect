@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Dashboard - CampusConnect</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+<body class="dashboard">
+
+    <h1>CampusConnect</h1>
+    <h2>Welcome, {{ session["name"] }}</h2>
+
+    <form action="/logout" method="POST">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token }}">
+        <button type="submit">Logout</button>
+    </form>
+
+    {% for message in get_flashed_messages() %}
+        <p>{{ message }}</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Submit a Complaint</h2>
+
+    <form action="/submit_complaint" method="POST">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token }}">
+
+        <label>Complaint Title</label><br>
+        <input type="text" name="title"
+               maxlength="150" required>
+        <br><br>
+
+        <label>Category</label><br>
+        <select name="category" required>
+            <option value="">Select Category</option>
+            <option>Maintenance</option>
+            <option>Classroom</option>
+            <option>Wi-Fi</option>
+            <option>Washroom</option>
+            <option>Water Supply</option>
+            <option>Lost and Found</option>
+            <option>Other</option>
+        </select>
+        <br><br>
+
+        <label>Description</label><br>
+        <textarea name="description"
+                  rows="5" maxlength="2000"
+                  required></textarea>
+        <br><br>
+
+        <button type="submit">
+            Submit Complaint
+        </button>
+
+    </form>
+
+<h2>Dashboard Statistics</h2>
+
+<div class="stats">
+
+    <div class="stat-card">
+        <h3>Total Complaints</h3>
+        <h2>{{ stats.total }}</h2>
+    </div>
+
+    <div class="stat-card">
+        <h3>Pending</h3>
+        <h2>{{ stats.pending }}</h2>
+    </div>
+
+    <div class="stat-card">
+        <h3>In Progress</h3>
+        <h2>{{ stats.in_progress }}</h2>
+    </div>
+
+    <div class="stat-card">
+        <h3>Resolved</h3>
+        <h2>{{ stats.resolved }}</h2>
+    </div>
+
+</div>
+
+
+    <hr>
+
+    <h2>My Complaints</h2>
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Date</th>
+        </tr>
+
+        {% for complaint in complaints %}
+
+        <tr>
+            <td>{{ complaint.id }}</td>
+            <td>{{ complaint.title }}</td>
+            <td>{{ complaint.category }}</td>
+            <td>{{ complaint.description }}</td>
+            
+            <td>
+                <span class="status status-{{ complaint.status | lower | replace(' ', '-') }}">
+                 {{ complaint.status }}
+                </span>
+            </td>
+
+            <td>{{ complaint.created_at }}</td>
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="6">No complaints submitted.</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+<hr>
+
+<h2>Campus Announcements</h2>
+
+{% for announcement in announcements %}
+
+    <div class="announcement">
+
+        <h3>{{ announcement.title }}</h3>
+
+        <p>{{ announcement.content }}</p>
+
+        <small>
+            Published: {{ announcement.created_at }}
+        </small>
+
+    </div>
+
+    <hr>
+
+{% else %}
+
+    <p>No announcements available.</p>
+
+{% endfor %}
+
+
+</body>
+</html>
