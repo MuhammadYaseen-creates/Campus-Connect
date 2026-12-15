@@ -1,188 +1,356 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
+
+    <meta charset="UTF-8">
+
     <title>Admin Dashboard - CampusConnect</title>
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
-    
+
     <link rel="stylesheet"
-      href="{{ url_for('static', filename='style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}">
 
 </head>
+
 <body class="dashboard">
 
-    <h1>CampusConnect</h1>
-    <h2>Administrator Dashboard</h2>
+    <header class="page-header">
 
-    <form action="/logout" method="POST">
-        <input type="hidden" name="csrf_token"
-               value="{{ csrf_token }}">
-        <button type="submit">Logout</button>
-    </form>
+        <div>
+            <h1>CampusConnect</h1>
+            <p>Administrator Dashboard</p>
+        </div>
 
-    {% for message in get_flashed_messages() %}
-        <p>{{ message }}</p>
-    {% endfor %}
-
-<h2>Dashboard Statistics</h2>
-
-<div class="stats">
-
-    <div class="stat-card">
-        <h3>Total Complaints</h3>
-        <h2>{{ stats.total }}</h2>
-    </div>
-
-    <div class="stat-card">
-        <h3>Pending</h3>
-        <h2>{{ stats.pending }}</h2>
-    </div>
-
-    <div class="stat-card">
-        <h3>In Progress</h3>
-        <h2>{{ stats.in_progress }}</h2>
-    </div>
-
-    <div class="stat-card">
-        <h3>Resolved</h3>
-        <h2>{{ stats.resolved }}</h2>
-    </div>
-
-</div>
-
-
-    <hr>
-
-    <h2>Manage Complaints</h2>
-
-    <table border="1" cellpadding="10">
-
-        <tr>
-            <th>ID</th>
-            <th>Student</th>
-            <th>Title</th>
-            <th>Category</th>
-            <th>Description</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
-
-        {% for complaint in complaints %}
-
-        <tr>
-            <td>{{ complaint.id }}</td>
-            <td>{{ complaint.name }}</td>
-            <td>{{ complaint.title }}</td>
-            <td>{{ complaint.category }}</td>
-            <td>{{ complaint.description }}</td>
-            <td>{{ complaint.status }}</td>
-
-            <td>
-                <form action="/update_status/{{ complaint.id }}"
-                      method="POST">
-
-                    <input type="hidden" name="csrf_token"
-                           value="{{ csrf_token }}">
-
-                    <select name="status">
-
-                        {% for status in
-                            ["Pending", "In Progress", "Resolved"] %}
-
-                        <option value="{{ status }}"
-                            {% if complaint.status == status %}
-                                selected
-                            {% endif %}>
-                            {{ status }}
-                        </option>
-
-                        {% endfor %}
-
-                    </select>
-
-                    <button type="submit">Update</button>
-
-                </form>
-            </td>
-        </tr>
-
-        {% else %}
-
-        <tr>
-            <td colspan="7">No complaints available.</td>
-        </tr>
-
-        {% endfor %}
-
-    </table>
-
-<hr>
-
-<h2>Publish Announcement</h2>
-
-<form action="/add_announcement" method="POST">
-
-    <input type="hidden" name="csrf_token"
-           value="{{ csrf_token }}">
-
-    <label>Announcement Title</label><br>
-
-    <input type="text" name="title"
-           maxlength="150" required>
-
-    <br><br>
-
-    <label>Announcement Content</label><br>
-
-    <textarea name="content" rows="5"
-              maxlength="2000" required></textarea>
-
-    <br><br>
-
-    <button type="submit">
-        Publish Announcement
-    </button>
-
-</form>
-
-<hr>
-
-<h2>Published Announcements</h2>
-
-{% for announcement in announcements %}
-
-    <div class="announcement">
-
-        <h3>{{ announcement.title }}</h3>
-
-        <p>{{ announcement.content }}</p>
-
-        <small>{{ announcement.created_at }}</small>
-
-        <form action="/delete_announcement/{{ announcement.id }}"
-              method="POST">
+        <form action="{{ url_for('logout') }}" method="POST">
 
             <input type="hidden" name="csrf_token"
                    value="{{ csrf_token }}">
 
-            <button type="submit"
-                    onclick="return confirm('Delete this announcement?')">
-                Delete
+            <button class="logout-btn" type="submit">
+                Logout
             </button>
 
         </form>
 
+    </header>
+
+
+    {% for message in get_flashed_messages() %}
+
+        <div class="flash-message">
+            {{ message }}
+        </div>
+
+    {% endfor %}
+
+
+    <!-- Dashboard Statistics -->
+
+    <h2>Dashboard Statistics</h2>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h3>Total Complaints</h3>
+            <h2>{{ stats.total }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Pending</h3>
+            <h2>{{ stats.pending }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>In Progress</h3>
+            <h2>{{ stats.in_progress }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Resolved</h3>
+            <h2>{{ stats.resolved }}</h2>
+        </div>
+
     </div>
 
-    <hr>
 
-{% else %}
+    <!-- Manage Complaints -->
 
-    <p>No announcements published.</p>
+    <section class="panel">
 
-{% endfor %}
+        <h2>Manage Complaints</h2>
 
+        <form method="GET"
+              action="{{ url_for('dashboard') }}"
+              class="filter-form">
+
+            <div class="filter-field">
+
+                <label for="search">Search Complaints</label>
+
+                <input id="search"
+                       type="search"
+                       name="q"
+                       value="{{ search }}"
+                       placeholder="Search title, description or student...">
+
+            </div>
+
+            <div class="filter-field">
+
+                <label for="filter-category">Category</label>
+
+                <select id="filter-category" name="category">
+
+                    <option value="">All Categories</option>
+
+                    {% for cat in categories %}
+
+                        <option value="{{ cat }}"
+                            {% if selected_category == cat %}
+                                selected
+                            {% endif %}>
+                            {{ cat }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="filter-field">
+
+                <label for="filter-status">Status</label>
+
+                <select id="filter-status" name="status">
+
+                    <option value="">All Statuses</option>
+
+                    {% for s in statuses %}
+
+                        <option value="{{ s }}"
+                            {% if selected_status == s %}
+                                selected
+                            {% endif %}>
+                            {{ s }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="filter-actions">
+
+                <button type="submit">
+                    Search / Filter
+                </button>
+
+                <a href="{{ url_for('dashboard') }}">
+                    Clear
+                </a>
+
+            </div>
+
+        </form>
+
+
+        <!-- Complaints Table -->
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for complaint in complaints %}
+
+                    <tr>
+
+                        <td>{{ complaint.id }}</td>
+
+                        <td>{{ complaint.name }}</td>
+
+                        <td>{{ complaint.title }}</td>
+
+                        <td>{{ complaint.category }}</td>
+
+                        <td>{{ complaint.description }}</td>
+
+                        <td>
+
+                            <span class="status status-{{ complaint.status | lower | replace(' ', '-') }}">
+
+                                {{ complaint.status }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <form action="{{ url_for('update_status', complaint_id=complaint.id) }}"
+                                  method="POST"
+                                  class="update-form">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token }}">
+
+                                <select name="status"
+                                        aria-label="Complaint status">
+
+                                    {% for s in statuses %}
+
+                                        <option value="{{ s }}"
+                                            {% if complaint.status == s %}
+                                                selected
+                                            {% endif %}>
+                                            {{ s }}
+                                        </option>
+
+                                    {% endfor %}
+
+                                </select>
+
+                                <button type="submit">
+                                    Update
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="7" class="empty-state">
+                            No complaints match your search or filters.
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- Publish Announcement -->
+
+    <section class="panel">
+
+        <h2>Publish Announcement</h2>
+
+        <form action="{{ url_for('add_announcement') }}"
+              method="POST"
+              class="stack-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <label for="announcement-title">
+                Announcement Title
+            </label>
+
+            <input id="announcement-title"
+                   type="text"
+                   name="title"
+                   maxlength="150"
+                   required>
+
+            <label for="announcement-content">
+                Announcement Content
+            </label>
+
+            <textarea id="announcement-content"
+                      name="content"
+                      rows="5"
+                      maxlength="2000"
+                      required></textarea>
+
+            <button type="submit">
+                Publish Announcement
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- Published Announcements -->
+
+    <section class="panel">
+
+        <h2>Published Announcements</h2>
+
+        {% for announcement in announcements %}
+
+            <div class="announcement">
+
+                <h3>{{ announcement.title }}</h3>
+
+                <p>{{ announcement.content }}</p>
+
+                <small>
+                    Published: {{ announcement.created_at }}
+                </small>
+
+                <form action="{{ url_for('delete_announcement', announcement_id=announcement.id) }}"
+                      method="POST">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <button type="submit"
+                            class="delete-btn"
+                            onclick="return confirm('Delete this announcement?')">
+
+                        Delete
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <p>No announcements published.</p>
+
+        {% endfor %}
+
+    </section>
 
 </body>
+
 </html>

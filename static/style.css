@@ -1,5 +1,5 @@
 
-/* Global settings */
+/* Global Styling */
 
 * {
     margin: 0;
@@ -24,6 +24,7 @@ body.dashboard {
     padding: 30px;
 }
 
+
 /* Headings */
 
 h1 {
@@ -44,6 +45,7 @@ h3 {
 
 p {
     margin: 10px 0;
+    overflow-wrap: anywhere;
 }
 
 hr {
@@ -52,7 +54,8 @@ hr {
     margin: 25px 0;
 }
 
-/* Login and registration */
+
+/* Login and Registration */
 
 body.auth {
     width: calc(100% - 32px);
@@ -82,10 +85,62 @@ body.auth {
     font-size: 16px;
 }
 
+
+/* Dashboard Header */
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 25px;
+    background: white;
+    border-radius: 14px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.page-header h1 {
+    margin: 0;
+}
+
+.page-header p {
+    color: #64748b;
+    margin: 4px 0;
+}
+
+
+/* Panels */
+
+.panel {
+    background: white;
+    padding: 25px;
+    margin: 25px 0;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    animation: fadeIn 0.4s ease;
+}
+
+.panel h2 {
+    margin-top: 0;
+}
+
+
 /* Forms */
 
 form {
     margin: 15px 0;
+}
+
+.stack-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 750px;
+}
+
+.stack-form button {
+    align-self: flex-start;
 }
 
 label {
@@ -123,10 +178,11 @@ textarea:focus {
     background: white;
 }
 
+
 /* Buttons */
 
 button {
-    padding: 10px 20px;
+    padding: 11px 20px;
     border: none;
     border-radius: 8px;
     background: #2563eb;
@@ -147,11 +203,13 @@ button:active {
     transform: translateY(0);
 }
 
-form[action="/logout"] button {
+.logout-btn,
+.delete-btn {
     background: #dc2626;
 }
 
-form[action="/logout"] button:hover {
+.logout-btn:hover,
+.delete-btn:hover {
     background: #b91c1c;
 }
 
@@ -165,21 +223,12 @@ a:hover {
     text-decoration: underline;
 }
 
-/* Dashboard forms */
 
-.dashboard > form:not([action="/logout"]) {
-    background: white;
-    padding: 25px;
-    border-radius: 14px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-    max-width: 750px;
-}
-
-/* Statistics cards */
+/* Dashboard Statistics */
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 20px;
     margin: 25px 0;
 }
@@ -234,16 +283,58 @@ a:hover {
     color: #16a34a;
 }
 
-/* Complaint tables */
+
+/* Search and Filtering */
+
+.filter-form {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 15px;
+    align-items: end;
+    background: #f8fafc;
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    margin: 20px 0;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.filter-field input,
+.filter-field select {
+    width: 100%;
+}
+
+.filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.filter-actions a {
+    white-space: nowrap;
+}
+
+
+/* Complaint Table */
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
 
 table {
     width: 100%;
     border-collapse: collapse;
     border: none;
     background: white;
-    border-radius: 12px;
+    border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
     margin: 20px 0;
 }
 
@@ -261,6 +352,7 @@ td {
     border: none;
     border-bottom: 1px solid #e2e8f0;
     overflow-wrap: anywhere;
+    vertical-align: top;
 }
 
 tr:nth-child(even) {
@@ -275,12 +367,24 @@ td form {
     margin: 0;
 }
 
-td select {
-    min-width: 130px;
-    margin-bottom: 8px;
+.update-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-/* Complaint status badges */
+.update-form select {
+    min-width: 135px;
+}
+
+.empty-state {
+    text-align: center;
+    color: #64748b;
+    padding: 25px;
+}
+
+
+/* Complaint Status */
 
 .status {
     display: inline-block;
@@ -306,15 +410,15 @@ td select {
     background: #dcfce7;
 }
 
+
 /* Announcements */
 
 .announcement {
-    background: white;
+    background: #f8fafc;
     padding: 22px;
     border-radius: 12px;
     margin: 18px 0;
     border-left: 5px solid #2563eb;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
 }
 
 .announcement h3 {
@@ -329,21 +433,27 @@ td select {
 }
 
 .announcement small {
-    color: #94a3b8;
+    color: #64748b;
 }
 
-.announcement button {
-    background: #dc2626;
-    margin-top: 10px;
+
+/* Flash Messages */
+
+.flash-message {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 15px 0;
+    font-weight: 500;
 }
 
-.announcement button:hover {
-    background: #b91c1c;
-}
 
 /* Animations */
 
 @keyframes fadeIn {
+
     from {
         opacity: 0;
         transform: translateY(10px);
@@ -355,40 +465,50 @@ td select {
     }
 }
 
-/* Tablet responsiveness */
 
-@media (max-width: 900px) {
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
+/* Tablet Responsiveness */
+
+@media (max-width: 1000px) {
+
+    .filter-form {
+        grid-template-columns: 1fr 1fr;
     }
 
-    table {
-        display: block;
-        overflow-x: auto;
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     body.dashboard {
         padding: 20px;
     }
+
 }
 
-/* Mobile responsiveness */
+
+/* Mobile Responsiveness */
 
 @media (max-width: 480px) {
+
     body.dashboard {
         padding: 15px;
     }
 
     h1 {
-        font-size: 26px;
+        font-size: 25px;
     }
 
     h2 {
         font-size: 20px;
     }
 
+    .page-header {
+        padding: 15px;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
     .stats {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
 
@@ -404,23 +524,31 @@ td select {
         font-size: 12px;
     }
 
-    body.auth {
-        padding: 22px;
+    .panel {
+        padding: 16px;
     }
 
-    .dashboard > form:not([action="/logout"]) {
-        padding: 18px;
+    .filter-form {
+        grid-template-columns: 1fr;
+        padding: 15px;
+    }
+
+    body.auth {
+        padding: 22px;
     }
 
     th,
     td {
         padding: 10px;
     }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     * {
         animation: none !important;
         transition: none !important;
     }
+
 }

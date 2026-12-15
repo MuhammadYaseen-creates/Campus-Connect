@@ -21,6 +21,23 @@ app.secret_key = os.environ.get(
 ) or secrets.token_hex(32)
 
 
+CATEGORIES = [
+    "Maintenance",
+    "Classroom",
+    "Wi-Fi",
+    "Washroom",
+    "Water Supply",
+    "Lost and Found",
+    "Other"
+]
+
+STATUSES = [
+    "Pending",
+    "In Progress",
+    "Resolved"
+]
+
+
 # CSRF protection
 @app.context_processor
 def security_token():
@@ -66,10 +83,12 @@ def register():
         password = request.form.get("password", "")
 
         if not name or "@" not in email or len(password) < 8:
+
             flash("Enter valid details and an 8-character password.")
             return redirect(url_for("register"))
 
         try:
+
             with closing(get_db()) as conn:
 
                 conn.execute("""
@@ -86,9 +105,11 @@ def register():
                 conn.commit()
 
             flash("Registration successful! Please login.")
+
             return redirect(url_for("login"))
 
         except sqlite3.IntegrityError:
+
             flash("Email already registered.")
 
     return render_template("register.html")
@@ -126,12 +147,64 @@ def login():
     return render_template("login.html")
 
 
-# Dashboard with statistics and announcements
+# Dashboard statistics
+def get_dashboard_stats(conn, role, user_id):
+
+    if role == "admin":
+
+        rows = conn.execute("""
+            SELECT status FROM complaints
+        """).fetchall()
+
+    else:
+
+        rows = conn.execute("""
+            SELECT status FROM complaints
+            WHERE user_id = ?
+        """, (user_id,)).fetchall()
+
+    return {
+        "total": len(rows),
+
+        "pending": sum(
+            row["status"] == "Pending"
+            for row in rows
+        ),
+
+        "in_progress": sum(
+            row["status"] == "In Progress"
+            for row in rows
+        ),
+
+        "resolved": sum(
+            row["status"] == "Resolved"
+            for row in rows
+        )
+    }
+
+
+# Dashboard with search and filters
 @app.route("/dashboard")
 def dashboard():
 
     if "user_id" not in session:
         return redirect(url_for("login"))
+
+    role = session.get("role")
+    user_id = session["user_id"]
+
+    if role not in ["admin", "student"]:
+        abort(403)
+
+    search = request.args.get("q", "").strip()[:100]
+    category = request.args.get("category", "").strip()
+    status = request.args.get("status", "").strip()
+
+    if category not in CATEGORIES:
+        category = ""
+
+    if status not in STATUSES:
+        status = ""
 
     with closing(get_db()) as conn:
 
@@ -140,52 +213,106 @@ def dashboard():
             ORDER BY id DESC
         """).fetchall()
 
-        if session["role"] == "admin":
+        stats = get_dashboard_stats(
+            conn, role, user_id
+        )
 
-            complaints = conn.execute("""
-                SELECT complaints.*, users.name
-                FROM complaints
-                JOIN users
-                ON complaints.user_id = users.id
-                ORDER BY complaints.id DESC
-            """).fetchall()
+        conditions = []
+        params = []
+
+        # Administrator dashboard
+        if role == "admin":
+
+            query = """
+                SELECT c.*, u.name
+                FROM complaints AS c
+                JOIN users AS u
+                ON c.user_id = u.id
+            """
 
             page = "admin.html"
 
+        # Student dashboard
         else:
 
-            complaints = conn.execute("""
-                SELECT * FROM complaints
-                WHERE user_id = ?
-                ORDER BY id DESC
-            """, (session["user_id"],)).fetchall()
+            query = """
+                SELECT c.*
+                FROM complaints AS c
+            """
+
+            conditions.append("c.user_id = ?")
+            params.append(user_id)
 
             page = "student.html"
 
-        stats = {
-            "total": len(complaints),
+        # Search
+        if search:
 
-            "pending": sum(
-                c["status"] == "Pending"
-                for c in complaints
-            ),
+            keyword = f"%{search}%"
 
-            "in_progress": sum(
-                c["status"] == "In Progress"
-                for c in complaints
-            ),
+            if role == "admin":
 
-            "resolved": sum(
-                c["status"] == "Resolved"
-                for c in complaints
-            )
-        }
+                conditions.append("""
+                    (
+                        c.title LIKE ?
+                        OR c.description LIKE ?
+                        OR u.name LIKE ?
+                    )
+                """)
+
+                params.extend([
+                    keyword,
+                    keyword,
+                    keyword
+                ])
+
+            else:
+
+                conditions.append("""
+                    (
+                        c.title LIKE ?
+                        OR c.description LIKE ?
+                    )
+                """)
+
+                params.extend([
+                    keyword,
+                    keyword
+                ])
+
+        # Category filter
+        if category:
+
+            conditions.append("c.category = ?")
+            params.append(category)
+
+        # Status filter
+        if status:
+
+            conditions.append("c.status = ?")
+            params.append(status)
+
+        # Build SQL query
+        if conditions:
+
+            query += " WHERE " + " AND ".join(conditions)
+
+        query += " ORDER BY c.id DESC"
+
+        complaints = conn.execute(
+            query, params
+        ).fetchall()
 
     return render_template(
         page,
         complaints=complaints,
         announcements=announcements,
-        stats=stats
+        stats=stats,
+        categories=CATEGORIES,
+        statuses=STATUSES,
+        search=search,
+        selected_category=category,
+        selected_status=status
     )
 
 
@@ -196,27 +323,20 @@ def submit_complaint():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    if session["role"] != "student":
+    if session.get("role") != "student":
         abort(403)
 
     title = request.form.get("title", "").strip()
     category = request.form.get("category", "")
     description = request.form.get("description", "").strip()
 
-    categories = [
-        "Maintenance",
-        "Classroom",
-        "Wi-Fi",
-        "Washroom",
-        "Water Supply",
-        "Lost and Found",
-        "Other"
-    ]
-
-    if (not title or not description
-            or category not in categories
-            or len(title) > 150
-            or len(description) > 2000):
+    if (
+        not title
+        or not description
+        or category not in CATEGORIES
+        or len(title) > 150
+        or len(description) > 2000
+    ):
 
         flash("Please enter valid complaint details.")
         return redirect(url_for("dashboard"))
@@ -249,14 +369,12 @@ def update_status(complaint_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    if session["role"] != "admin":
+    if session.get("role") != "admin":
         abort(403)
 
     status = request.form.get("status", "")
 
-    if status not in [
-        "Pending", "In Progress", "Resolved"
-    ]:
+    if status not in STATUSES:
         abort(400)
 
     with closing(get_db()) as conn:
@@ -285,15 +403,18 @@ def add_announcement():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    if session["role"] != "admin":
+    if session.get("role") != "admin":
         abort(403)
 
     title = request.form.get("title", "").strip()
     content = request.form.get("content", "").strip()
 
-    if (not title or not content
-            or len(title) > 150
-            or len(content) > 2000):
+    if (
+        not title
+        or not content
+        or len(title) > 150
+        or len(content) > 2000
+    ):
 
         flash("Please enter valid announcement details.")
         return redirect(url_for("dashboard"))
@@ -321,7 +442,7 @@ def delete_announcement(announcement_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    if session["role"] != "admin":
+    if session.get("role") != "admin":
         abort(403)
 
     with closing(get_db()) as conn:
@@ -357,6 +478,71 @@ def health():
     return jsonify({"status": "success"})
 
 
+# REST API - Complaints
+@app.route("/api/complaints", methods=["GET"])
+def api_complaints():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    with closing(get_db()) as conn:
+
+        if session.get("role") == "admin":
+
+            complaints = conn.execute("""
+                SELECT c.*, u.name
+                FROM complaints AS c
+                JOIN users AS u
+                ON c.user_id = u.id
+                ORDER BY c.id DESC
+            """).fetchall()
+
+        else:
+
+            complaints = conn.execute("""
+                SELECT * FROM complaints
+                WHERE user_id = ?
+                ORDER BY id DESC
+            """, (session["user_id"],)).fetchall()
+
+    return jsonify([dict(c) for c in complaints])
+
+
+# REST API - Statistics
+@app.route("/api/stats", methods=["GET"])
+def api_stats():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    with closing(get_db()) as conn:
+
+        stats = get_dashboard_stats(
+            conn,
+            session.get("role"),
+            session["user_id"]
+        )
+
+    return jsonify(stats)
+
+
+# REST API - Announcements
+@app.route("/api/announcements", methods=["GET"])
+def api_announcements():
+
+    if "user_id" not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    with closing(get_db()) as conn:
+
+        announcements = conn.execute("""
+            SELECT * FROM announcements
+            ORDER BY id DESC
+        """).fetchall()
+
+    return jsonify([dict(a) for a in announcements])
+
+
 # Create administrator account
 @app.cli.command("create-admin")
 def create_admin():
@@ -372,10 +558,12 @@ def create_admin():
     )
 
     if "@" not in email or len(password) < 8:
+
         click.echo("Invalid email or password too short.")
         return
 
     try:
+
         with closing(get_db()) as conn:
 
             conn.execute("""
@@ -394,6 +582,7 @@ def create_admin():
         click.echo("Admin account created successfully!")
 
     except sqlite3.IntegrityError:
+
         click.echo("Email already registered.")
 
 
